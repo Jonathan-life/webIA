@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analizador de PDFs con Azure</title>
+  <style>
+    body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+      background-color: #f0f4f8; 
+      margin: 0; 
+      padding: 0; 
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      min-height: 100vh;
+    }
+
+    h1 {
+      color: #0078D7; 
+      margin-top: 40px;
+    }
+
+    input[type="file"] {
+      margin-top: 20px;
+      padding: 5px;
+    }
+
+    button {
+      margin-top: 15px;
+      padding: 12px 25px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      background-color: #0078D7;
+      color: white;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    button:hover {
+      background-color: #005a9e;
+    }
+
+    #result {
+      width: 90%;
+      max-width: 700px;
+      background: #ffffff;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      padding: 15px;
+      margin-top: 20px;
+      max-height: 400px;
+      overflow-y: auto;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h1>📄 Analizador de PDFs con Azure Document Intelligence</h1>
+
+  <input type="file" id="pdfFile" accept=".pdf" />
+  <br />
+  <button onclick="analyzePDF()">Analizar PDF</button>
+
+  <div id="result">Aquí aparecerá el texto extraído...</div>
+
+  <script>
+    async function analyzePDF() {
+      const fileInput = document.getElementById("pdfFile");
+      const resultDiv = document.getElementById("result");
+
+      if (!fileInput.files.length) {
+        alert("Selecciona un archivo PDF primero.");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("pdfFile", fileInput.files[0]);
+
+      resultDiv.textContent = "🔄 Analizando PDF...";
+
+      try {
+        const response = await fetch("/api/analyze-pdf", {
+          method: "POST",
+          body: formData
+        });
+
+        if (!response.ok) {
+          const err = await response.json();
+          resultDiv.textContent = "❌ Error: " + (err.error || response.statusText);
+          return;
+        }
+
+        const data = await response.json();
+
+        const pages = data.pages || [];
+        if (pages.length === 0) {
+          resultDiv.textContent = "No se extrajo texto del PDF.";
+          return;
+        }
+
+        let extractedText = "";
+        pages.forEach((page, i) => {
+          extractedText += `--- Página ${i + 1} ---\n`;
+          page.lines.forEach(line => {
+            extractedText += line.content + "\n";
+          });
+          extractedText += "\n";
+        });
+
+        resultDiv.textContent = extractedText;
+
+      } catch (error) {
+        resultDiv.textContent = "❌ Ocurrió un error: " + error.message;
+      }
+    }
+  </script>
+  
+</body>
+</html>

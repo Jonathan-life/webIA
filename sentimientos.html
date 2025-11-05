@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Azure AI - Análisis de Sentimiento</title>
+  <style>
+    body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+      margin: 0; 
+      padding: 0; 
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      background: #f0f4f8; 
+      min-height: 100vh;
+    }
+
+    h2 {
+      margin-top: 40px;
+      color: #2c3e50;
+    }
+
+    textarea { 
+      width: 90%; 
+      max-width: 600px; 
+      font-size: 16px; 
+      padding: 10px; 
+      border-radius: 8px; 
+      border: 1px solid #ccc; 
+      resize: vertical;
+      margin-top: 20px;
+    }
+
+    button { 
+      margin-top: 15px; 
+      padding: 12px 25px; 
+      font-size: 16px; 
+      border: none; 
+      border-radius: 8px; 
+      background-color: #4CAF50; 
+      color: white; 
+      cursor: pointer; 
+      transition: background 0.3s;
+    }
+
+    button:hover {
+      background-color: #45a049;
+    }
+
+    .sentimiento { font-weight: bold; padding: 2px 6px; border-radius: 4px; }
+    .positive { color: #155724; background-color: #d4edda; }
+    .neutral { color: #856404; background-color: #fff3cd; }
+    .negative { color: #721c24; background-color: #f8d7da; }
+
+    pre { 
+      width: 90%; 
+      max-width: 600px; 
+      background: #ffffff; 
+      padding: 15px; 
+      border-radius: 10px; 
+      margin-top: 25px; 
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h2>💬 Analizador de Sentimientos con Azure AI</h2>
+
+  <textarea id="texto" rows="6" placeholder="Escribe aquí un texto para analizar..."></textarea><br>
+  <button onclick="analizar()">Analizar Sentimiento</button>
+
+  <pre id="resultado"></pre>
+
+  <script>
+    const endpoint = "";
+    const apiKey = "";
+
+    function emojiSentimiento(sent) {
+      if(sent === "positive") return "😊";
+      if(sent === "neutral") return "😐";
+      if(sent === "negative") return "😞";
+      return "";
+    }
+
+    async function analizar() {
+      const texto = document.getElementById("texto").value.trim();
+      if(!texto) {
+        alert("Escribe algún texto para analizar.");
+        return;
+      }
+
+      const body = {
+        kind: "SentimentAnalysis",
+        analysisInput: {
+          documents: [
+            { id: "1", language: "es", text: texto }
+          ]
+        }
+      };
+
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Ocp-Apim-Subscription-Key": apiKey,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(body)
+        });
+
+        const data = await response.json();
+        const doc = data.results.documents[0];
+
+        // Sentimiento general
+        let resultadoHTML = `📊 Sentimiento general: <span class="sentimiento ${doc.sentiment}">${doc.sentiment.toUpperCase()} ${emojiSentimiento(doc.sentiment)}</span>\n\n`;
+        resultadoHTML += "📝 Detalle por oración:\n";
+
+        // Sentimiento por oración
+        doc.sentences.forEach((s, index) => {
+          resultadoHTML += `• Oración ${index + 1}: "${s.text}" → <span class="sentimiento ${s.sentiment}">${s.sentiment.toUpperCase()} ${emojiSentimiento(s.sentiment)}</span>\n`;
+        });
+
+        document.getElementById("resultado").innerHTML = resultadoHTML;
+
+      } catch (error) {
+        document.getElementById("resultado").innerText = "❌ Error al analizar el texto: " + error.message;
+      }
+    }
+  </script>
+  
+</body>
+</html>
